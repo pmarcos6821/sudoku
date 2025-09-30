@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jogo de Sudoku</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+      background-color: #f4f4f4;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 20px;
+      color: #333;
+    }
+
+    .sudoku-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 2cm);
+      gap: 2px;
+      background: #333;
+      border: 3px solid #333;
+      border-radius: 8px;
+      margin: 0 auto 30px;
+      width: fit-content;
+    }
+
+    .sudoku-cell {
+      width: 2cm;
+      height: 2cm;
+      font-size: 18px;
+      padding: 0;
+      text-align: center;
+      border: none;
+      font-weight: bold;
+      background: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      transition: background-color 0.2s ease;
+    }
+
+    .sudoku-cell:focus {
+      background-color: #e0f7fa;
+      border: 2px solid #00796b;
+    }
+
+    .controls {
+      margin-bottom: 20px;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 16px;
+      background-color: #00796b;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    button:hover {
+      background-color: #004d40;
+    }
+
+    @media (max-width: 600px) {
+      .sudoku-grid {
+        grid-template-columns: repeat(9, 1.5cm);
+      }
+
+      .sudoku-cell {
+        width: 1.5cm;
+        height: 1.5cm;
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Jogo de Sudoku</h1>
+
+  <div class="controls">
+    <button onclick="carregarPuzzle('facil')">Fácil</button>
+    <button onclick="carregarPuzzle('medio')">Médio</button>
+    <button onclick="carregarPuzzle('dificil')">Difícil</button>
+    <button onclick="verificar()">Verificar</button>
+    <button onclick="limpar()">Limpar</button>
+    <button onclick="salvarProgresso()">Salvar</button>
+  </div>
+
+  <div class="sudoku-grid" id="sudoku-grid"></div>
+
+  <script>
+    const puzzles = {
+      facil: "530070000600195000098000060800060003400803001700020006060000280000419005000080079",
+      medio: "000260701680070090190004500820100040004602900050003028009300074040050036703018000",
+      dificil: "005300000800000020070010500400005300010070006003200080060500009004000030000009700"
+    };
+
+    function gerarGrade() {
+      const grid = document.getElementById("sudoku-grid");
+      grid.innerHTML = "";
+      for (let i = 0; i < 81; i++) {
+        const cell = document.createElement("input");
+        cell.type = "text";
+        cell.maxLength = 1;
+        cell.classList.add("sudoku-cell");
+
+        const row = Math.floor(i / 9);
+        const col = i % 9;
+        if (col % 3 === 0) cell.style.borderLeft = "2px solid #000";
+        if (row % 3 === 0) cell.style.borderTop = "2px solid #000";
+        if (col === 8) cell.style.borderRight = "2px solid #000";
+        if (row === 8) cell.style.borderBottom = "2px solid #000";
+
+        cell.setAttribute("aria-label", `Célula ${row + 1}, ${col + 1}`);
+        cell.tabIndex = 0;
+
+        grid.appendChild(cell);
+      }
+    }
+
+    function carregarPuzzle(dificuldade) {
+      const puzzle = puzzles[dificuldade];
+      const cells = document.querySelectorAll(".sudoku-cell");
+      for (let i = 0; i < 81; i++) {
+        cells[i].value = puzzle[i] !== "0" ? puzzle[i] : "";
+        cells[i].disabled = puzzle[i] !== "0";
+        cells[i].style.backgroundColor = puzzle[i] !== "0" ? "#eee" : "#fff";
+      }
+    }
+
+    function verificar() {
+      const cells = document.querySelectorAll(".sudoku-cell");
+      let valido = true;
+
+      for (let i = 0; i < 9; i++) {
+        const linha = new Set();
+        for (let j = 0; j < 9; j++) {
+          const valor = cells[i * 9 + j].value;
+          if (valor && linha.has(valor)) {
+            valido = false;
+            cells[i * 9 + j].style.backgroundColor = "#fdd";
+          } else {
+            linha.add(valor);
+            if (!cells[i * 9 + j].disabled) {
+              cells[i * 9 + j].style.backgroundColor = "#fff";
+            }
+          }
+        }
+      }
+
+      alert(valido ? "Tudo certo!" : "Há números repetidos na mesma linha.");
+    }
+
+    function limpar() {
+      const cells = document.querySelectorAll(".sudoku-cell");
+      cells.forEach(cell => {
+        if (!cell.disabled) {
+          cell.value = "";
+          cell.style.backgroundColor = "#fff";
+        }
+      });
+      localStorage.removeItem("sudoku");
+    }
+
+    function salvarProgresso() {
+      const cells = document.querySelectorAll(".sudoku-cell");
+      const valores = Array.from(cells).map(cell => cell.value);
+      localStorage.setItem("sudoku", JSON.stringify(valores));
+    }
+
+    function carregarProgresso() {
+      const valores = JSON.parse(localStorage.getItem("sudoku"));
+      if (valores) {
+        const cells = document.querySelectorAll(".sudoku-cell");
+        cells.forEach((cell, i) => {
+          if (!cell.disabled) {
+            cell.value = valores[i];
+          }
+        });
+      }
+    }
+
+    window.onload = () => {
+      gerarGrade();
+      carregarProgresso();
+    };
+  </script>
+</body>
+</html>
